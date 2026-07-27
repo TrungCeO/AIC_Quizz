@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz AIC - Chọn Đề PT1 hoặc PT3</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f6; 
+            color: #333; 
+            padding: 20px; 
+            line-height: 1.6;
+        }
+        .quiz-container { 
+            max-width: 800px; 
+            margin: 0 auto; 
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .score-board {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            border-left: 5px solid #3498db;
+        }
+        .question-card { 
+            background: #fff; 
+            padding: 25px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); 
+            margin-bottom: 25px; 
+        }
+        .question-title { 
+            font-size: 1.15em; 
+            font-weight: bold; 
+            margin-bottom: 20px; 
+            color: #2c3e50;
+        }
+        .option-btn { 
+            display: block; 
+            width: 100%; 
+            text-align: left; 
+            padding: 15px; 
+            margin-bottom: 12px; 
+            border: 2px solid #e9ecef; 
+            border-radius: 8px; 
+            background: #f8f9fa; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            font-size: 1em; 
+            font-family: inherit;
+        }
+        .option-btn:hover:not(:disabled) { 
+            background: #e2e6ea; 
+            border-color: #dae0e5;
+        }
+        .option-btn.correct { 
+            background: #d4edda !important; 
+            border-color: #c3e6cb !important; 
+            color: #155724; 
+        }
+        .option-btn.wrong { 
+            background: #f8d7da !important; 
+            border-color: #f5c6cb !important; 
+            color: #721c24; 
+        }
+        .option-btn:disabled { 
+            cursor: not-allowed; 
+        }
+        .feedback { 
+            margin-top: 15px; 
+            font-weight: bold; 
+            display: none; 
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .select-screen {
+            text-align: center;
+        }
+        .select-btn {
+            display: inline-block;
+            width: 220px;
+            padding: 25px;
+            margin: 15px;
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #2c3e50;
+            transition: all 0.2s;
+        }
+        .select-btn:hover {
+            background: #3498db;
+            color: #fff;
+            transform: translateY(-3px);
+        }
+        .select-sub {
+            display: block;
+            font-size: 0.7em;
+            font-weight: normal;
+            margin-top: 8px;
+            color: inherit;
+            opacity: 0.8;
+        }
+        .back-btn {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 8px 16px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.9em;
+            color: #555;
+        }
+        .back-btn:hover {
+            background: #eee;
+        }
+        #quiz-area {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <div class="header">
+            <h2 id="main-title">Quiz AIC - Chọn Đề Để Bắt Đầu</h2>
+            <p id="main-sub">Chọn PT1 hoặc PT3. Thứ tự câu hỏi và đáp án sẽ được trộn ngẫu nhiên mỗi lần làm.</p>
+        </div>
+
+        <div class="select-screen" id="select-screen">
+            <button class="select-btn" onclick="startQuiz('pt1')">
+                Đề PT1
+                <span class="select-sub">60 câu</span>
+            </button>
+            <button class="select-btn" onclick="startQuiz('pt2')">
+                Đề PT2
+                <span class="select-sub">100 câu</span>
+            </button>
+            <button class="select-btn" onclick="startQuiz('pt3')">
+                Đề PT3
+                <span class="select-sub">80 câu</span>
+            </button>
+        </div>
+        <!-- title updated in JS -->
+        
+
+        <div id="quiz-area">
+            <button class="back-btn" onclick="location.reload()">← Chọn lại đề</button>
+
+            <div class="score-board" id="score-board">
+                Điểm số hiện tại: <span id="current-score">0.0</span> / 10 điểm (Đã trả lời: <span id="answered-count">0</span>/<span id="total-count">0</span> câu)
+            </div>
+
+            <div id="quiz-content"></div>
+        </div>
+    </div>
+
+    <script>
+        const pt2Data = [
+            { question: "Câu 1: Which type of distribution is commonly observed for network traffic volumes with heavy tails?", options: [ "Power-law distribution", "Binary distribution", "Perfectly symmetric Gaussian distribution", "Perfectly uniform distribution" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 2: In an IDS confusion matrix, a False Negative (FN) means:", options: [ "A benign connection incorrectly flagged as an attack", "A benign connection correctly passed without raising an alert", "An attack correctly identified and blocked by the model", "An actual attack the model failed to detect" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 3: In a confusion matrix, what does a true positive mean for an attack detector?", options: [ "An attack event was correctly detected", "A benign event was blocked by mistake", "A benign event was correctly ignored", "An attack was missed" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 4: Which two gradient boosting frameworks are highlighted for tabular security data?", options: [ "XGBoost and LightGBM", "Scikit-image and OpenCV", "Keras and Caffe", "TensorFlow and PyTorch" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 5: Which TWO models are specifically designed for anomaly detection on unlabeled data? (Choose 2 answers)", options: [ "Random Forest trained with class_weight=\"balanced\"", "Isolation Forest — isolates anomalies using random recursive splits", "Logistic Regression trained on normal/attack labels", "One-Class SVM — learns a boundary enclosing only normal training data" ], correctAnswers: [1, 3], type: "multiple" },
+            { question: "Câu 6: Label inaccuracy in a security ML training pipeline most commonly originates from:", options: [ "Incorrect labels, like benign as attacks", "Using too many features during model training", "Having an insufficient number of training samples", "Applying StandardScaler before train-test splitting" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 7: Which TWO practices support safe deployment of a new IDS model? (Choose 2)", options: [ "Skip monitoring if lab accuracy is high", "Delete the previous stable model immediately", "Compare alert volume and key metrics against the old model", "Run the model in shadow mode before enforcement" ], correctAnswers: [2, 3], type: "multiple" },
+            { question: "Câu 8: In the six-stage AI/ML lifecycle for security, which stage directly precedes Model Training?", options: [ "Operations", "Preprocessing", "Deployment", "Evaluation" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 9: Which TWO situations favor anomaly detection over standard supervised classification? (Choose 2)", options: [ "The goal is to discover unusual behavior", "Every attack family has thousands of labeled examples", "The organization wants to ignore baseline behavior", "Confirmed attack labels are scarce" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 10: Which TWO metrics should be emphasized when missing attacks is very costly? (Choose 2)", options: [ "Number of chart colors", "Recall", "False negative rate", "File size" ], correctAnswers: [1, 2], type: "multiple" },
+            { question: "Câu 11: An analyst computes \"session entropy\" over the full dataset (train + test combined) before splitting. Why is this problematic?", options: [ "The entropy feature will have a different scale causing StandardScaler to fail", "Entropy features have too high variance for tree models", "Computing features before splitting leaks test information into training", "Session entropy is only valid for classification, not regression" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 12: What is a benefit of aggregating failed login counts per user per hour?", options: [ "It makes training labels unnecessary for all tasks", "It removes all need for model evaluation", "It creates behavior features that reflect attack patterns", "It hides every brute-force attempt" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 13: ROC-AUC measures:", options: [ "The average F1-score across K cross-validation folds", "The ratio of true positives to all positive predictions at a fixed threshold", "The model's ability to distinguish positive from negative classes across all thresholds", "The area under the Precision-Recall curve across all thresholds" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 14: Recall for attack detection focuses on:", options: [ "The average prediction latency", "The fraction of real attacks that are found", "The number of columns in a dataset", "The storage cost of logs" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 15: What statistical measure describes the asymmetry of a data distribution?", options: [ "Median", "Variance", "Kurtosis", "Skewness" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 16: In Isolation Forest anomaly detection, why can a very low anomaly score indicate suspicious behavior?", options: [ "Low score proves a known attack label with certainty", "Low score removes random splitting", "Short isolation paths", "Low score means near the global mean" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 17: Why is standardizing a bytes column often important before kNN or SVM training?", options: [ "Keeps feature scales from dominating", "Turns categories into binary flags", "Encrypts payload values before fitting", "Guarantees perfect recall after tuning" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 18: Where is a passive IDS tap typically placed relative to network traffic flow?", options: [ "On the client device only", "Only inside encrypted VPN tunnels", "Outside the traffic path, monitoring a copy of the traffic", "Directly inline, blocking traffic in real time" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 19: For TP=40, FP=10, FN=20, TN=930, what is precision?", options: [ "0.04", "0.67", "0.97", "0.80" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 20: IDS has Precision=0.90, Recall=0.60. The SOC manager wants to reduce missed attacks. Lowering the threshold from 0.5 to 0.3 will MOST LIKELY result in:", options: [ "Higher Precision and higher Recall simultaneously", "Higher Precision (fewer false alarms) at the cost of lower Recall (more missed attacks)", "Higher Recall (fewer missed attacks) but lower Precision (more false alarms)", "No change since threshold only affects probability scores" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 21: Why is model versioning important in a production security pipeline?", options: [ "It replaces all metrics", "It deletes raw data after scoring", "It guarantees zero latency", "It supports rollback and reproducibility" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 22: What is the main advantage of anomaly-based detection over signature-based detection?", options: [ "It never needs a labeled training set", "It requires zero computational resources", "It has zero false positives by design", "It can flag previously unseen attack behavior" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 23: An Autoencoder trained on normal traffic uses the 99th-percentile reconstruction error as its anomaly threshold. What is the PRIMARY limitation in production?", options: [ "Attacks mimicking normal traffic may yield low errors, evading detection", "The 99th-percentile threshold must be recalculated daily to remain valid", "The autoencoder always outputs zero reconstruction error for known attack traffic", "Autoencoders require labeled anomaly data to learn the decision boundary" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 24: What is the goal of stratified splitting?", options: [ "To hide all minority examples", "To sort records by username", "To replace labels with clusters", "To preserve class proportions across splits" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 25: In k-means, after assigning points to clusters, how is a centroid updated?", options: [ "Lexicographic first row", "Mean of assigned points", "Farthest point in dataset", "Majority class label" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 26: Which supervised algorithm builds an ensemble of decision trees to improve robustness?", options: [ "Local Outlier Factor", "One-Class SVM", "DBSCAN", "Random Forest" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 27: Which TWO statements about clustering security events are correct? (Choose 2)", options: [ "Scaling changes distance geometry", "Elbow scores guide k selection", "Cluster ID is a verified label", "Raw category strings work without encoding" ], correctAnswers: [0, 1], type: "multiple" },
+            { question: "Câu 28: A categorical field named service contains http, ftp, and dns. Which representation often helps ML models use it?", options: [ "Dropping the entire row", "Leaving it as arbitrary words only", "Sorting the dataset by service name", "Encoding it as indicator features" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 29: What security use case is most closely associated with Shannon entropy calculations?", options: [ "Network cable diagnostics", "DGA domain detection", "Firewall rule ordering", "Password hashing strength" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 30: Which TWO engineered features are useful for detecting brute-force login behavior? (Choose 2)", options: [ "failed_count per login window", "row_index per login window", "raw_password per login window", "src_ip_count per login window" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 31: According to Mandiant's M-Trends 2024 report cited in the book, what was the global median attacker dwell time?", options: [ "Ten days", "Thirty days", "Three days", "Ninety days" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 32: In k-means, what must the analyst choose before running the algorithm?", options: [ "A malware signature rule", "The final F1-score", "The exact attacker identity", "The number of clusters k" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 33: Which curve is often more informative than ROC when the positive attack class is very rare?", options: [ "A bar chart of file names", "A line chart of packet sizes only", "A pie chart of model parameters", "Precision-Recall curve" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 34: Which formula correctly computes F1-score from precision P and recall R?", options: [ "(P - R) / 2", "(P + R + 1) / 2", "P * R / 2", "2PR / (P + R)" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 35: PCA reduces 80-dimensional network flow features to 10 components (95% variance retained), but IDS recall drops from 94% to 67%. What is MOST LIKELY?", options: [ "PCA cannot be applied to datasets containing categorical features", "PCA introduces correlated components that confuse the downstream classifier", "Discarded components hold features critical for attack detection", "The 10 components hold redundant information degrading the classifier" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 36: After applying StandardScaler, each numerical feature will have:", options: [ "Mean of 0 and standard deviation of 1", "Integer values only", "Only positive values", "Values between 0 and 1" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 37: Which machine learning paradigm trains a model using a labeled dataset of feature-label pairs?", options: [ "Supervised learning", "Unsupervised learning", "Reinforcement learning", "Federated learning" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 38: What technique partitions data into k equal groups to obtain a more reliable performance estimate?", options: [ "Bootstrap aggregation only", "K-fold cross-validation", "Gradient descent tuning", "Single train/test split" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 39: Why should t-SNE results be interpreted carefully in a security report?", options: [ "It is a production IDS by itself", "It is mainly a visualization method and can distort global distances", "It computes packet checksums", "It requires labels for every point" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 40: What is the purpose of the monitoring stage in a production ML security system?", options: [ "To retrain the model automatically on every new log entry", "To store all raw log data in a compressed archive for compliance", "To track model performance and detect data drift or degradation", "To balance the classes in incoming data using SMOTE before inference" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 41: A team stores dataset version, feature-code commit, hyperparameters, and model artifact together. Which pipeline goal does this BEST support?", options: [ "Removal of analyst review", "Higher packet throughput only", "Automatic adversarial immunity", "Reproducibility and rollback" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 42: Why is a unique row identifier usually removed before training?", options: [ "It is required by all neural networks", "It can cause memorization without generalizable signal", "It always contains packet payloads", "It improves causal interpretation" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 43: K-means on DNS query logs (k=5) yields one cluster with 96% of traffic and four clusters each under 1.5%. What does this MOST LIKELY indicate?", options: [ "The large cluster is routine DNS; small clusters may be malicious", "The dataset is too imbalanced for k-means; apply SMOTE before clustering", "The Elbow Method is invalid for DNS data; use hierarchical clustering instead", "Clustering failed due to insufficient iterations; increase max_iter" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 44: Why is a time-based split often preferred over a random split for a security data pipeline built from chronological logs?", options: [ "Mimic future-from-past use", "Drop rows with missing values", "Disable feature engineering", "Balance every class exactly" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 45: For a severely imbalanced IDS dataset, the Precision-Recall (PR) curve is preferred over ROC because:", options: [ "ROC cannot be plotted when the class ratio is below 10:1", "PR focuses on attack class performance, ignoring the many true negatives", "PR can be computed without a confusion matrix, unlike ROC", "PR is the only metric applicable when attack traffic exceeds 50% of samples" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 46: What geometric concept do Support Vector Machines use to separate two classes?", options: [ "A moving average threshold", "A density-based cluster boundary", "A maximum-margin decision boundary", "A random partition tree" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 47: A firewall log has 8 features with >40% missing values. Which strategy is MOST appropriate?", options: [ "Apply mean imputation to all 8 columns to preserve feature count", "Drop every row containing any missing value", "Impute all with zero since zero represents no network activity", "Drop columns with excessive missing values unless predictive; otherwise impute" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 48: In a deployment pipeline, what is joblib.dump(model, \"ids_model.pkl\") commonly used for?", options: [ "Save trained model artifact", "Create ROC curve points for scoring", "Balance class labels", "Parse PCAP header fields" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 49: What is the main purpose of this scikit-learn object? Pipeline([(\"scale\", StandardScaler()), (\"clf\", LogisticRegression())])", options: [ "Chain scaling and classification", "Store unparsed raw packets as training records", "Manually label every alert", "Skip train-test splitting" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 50: A dataset contains a protocol column with values TCP, UDP, and ICMP. Which preprocessing method is most suitable before many ML models?", options: [ "Drop label values from X", "One-hot encode protocol", "Sort rows by protocol", "Map all protocols to one" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 51: In sequential Bayesian updating, what happens as more independent evidence signals accumulate?", options: [ "The prior distribution becomes irrelevant", "The posterior probability always resets to fifty percent", "The posterior probability estimate is amplified", "Prior evidence is discarded entirely" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 52: Which approach is best aligned with anomaly detection on mostly normal authentication logs?", options: [ "Replacing logs with screenshots", "Manual sorting by username", "Multiclass supervised labeling only", "Learning normal patterns and flagging deviations" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 53: What does a capacity-constrained alert budget threshold account for?", options: [ "The storage capacity of the SIEM database", "The limited number of alerts analysts can realistically review", "The encryption strength of network packets", "The total bandwidth of the network connection" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 54: Model versioning in an ML security pipeline is important because:", options: [ "It generates synthetic training examples to address class imbalance", "It automatically labels new incoming training data", "It allows rollback to a prior stable model", "It reduces the computational cost of model inference" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 55: A network dataset includes \"dst_port\" with values 22, 80, 443, 3306. How should this feature be treated?", options: [ "As a categorical feature — port numbers are nominal identifiers with no ordinal meaning", "As a numerical feature — port numbers have an ordinal relationship meaningful for the model", "As numerical after log-transformation to normalize the range", "It should be dropped — port numbers are too noisy" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 56: In a security data pipeline (log -> feature -> model), which stage converts raw log lines into numerical vectors for the ML model?", options: [ "Model deployment and serving", "Alert generation and correlation", "Log collection and ingestion", "Feature engineering" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 57: The generalized F-beta score allows practitioners to do what compared to a standard F1 score?", options: [ "Replace the confusion matrix entirely", "Weight recall more or less heavily than precision", "Measure only true negatives", "Ignore precision completely in all cases" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 58: Precision answers which question in alert triage?", options: [ "Of alerts raised, how many were truly positive?", "How many classes are unlabeled?", "How many benign events exist?", "How many features were selected?" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 59: Which clustering method can label points in sparse regions as noise?", options: [ "Decision stump", "Linear regression", "DBSCAN", "Naive Bayes" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 60: SMOTE addresses class imbalance by:", options: [ "Removing majority class samples until the class ratio is 1:1", "Assigning higher loss weights to majority class samples during training", "Generating synthetic minority samples by interpolating between minority neighbors", "Generating random noise and adding it to minority class samples" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 61: For TP=40, FP=10, FN=20, TN=930, what is recall?", options: [ "0.80", "0.67", "0.04", "0.98" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 62: Which regex is most appropriate for extracting the leading IPv4 address from an Apache access-log line?", options: [ "r\"^(\w+\.\w+\.\w+\.\w+)\"", "r\"^(\d+\.\d+\.\d+\.\d+)\"", "r\"^(\d+:\d+:\d+:\d+)\"", "r\"^([A-Z]+\.[A-Z]+\.[A-Z]+)\"" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 63: In a security data pipeline, which stage receives raw events from sources such as EDR, firewall, or SIEM logs?", options: [ "Model registry", "Report styling", "Data ingestion", "Final grading" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 64: What is the purpose of schema validation on incoming logs?", options: [ "To convert all text into PDFs", "To tune neural-network weights", "To catch missing, renamed, or malformed fields early", "To generate synthetic attacks" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 65: What flaw did Tavallaee et al. identify in the original KDD Cup 1999 dataset?", options: [ "It contained no attack samples at all", "It lacked any labeled categories", "Most records were exact duplicates", "It was collected outside a lab setting" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 66: Which source commonly records SSH login attempts on a Linux system?", options: [ "A pretrained word embedding only", "A spreadsheet theme setting", "Authentication logs such as /var/log/auth.log", "A color palette file" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 67: Why should a pipeline separate training code from inference-serving code but keep shared preprocessing definitions?", options: [ "To reduce training-serving skew", "To block all model monitoring", "To ensure training labels are ignored", "To force manual retyping of features" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 68: Which statistical distribution underlies Z-score based anomaly detection methods?", options: [ "Poisson distribution", "Gaussian distribution", "Power-law distribution", "Uniform distribution" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 69: In a production ML IDS pipeline, a \"feedback loop\" problem occurs when:", options: [ "The preprocessing script enters infinite recursion due to a coding error", "The model is retrained more frequently than the hardware can support", "Feature engineering outputs are fed back into the log collection stage", "Predictions labeling future training data amplifies existing biases over time" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 70: What is the defining characteristic of SMOTE in handling class imbalance?", options: [ "It generates synthetic minority samples via interpolation", "It removes majority-class samples randomly", "It only reweights the loss function", "It duplicates the entire minority class exactly" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 71: A dataset has missing values in a numeric duration field. Which response is generally reasonable?", options: [ "Impute, flag, or remove missing values based on analysis", "Convert all missing values to attack labels", "Use the target label to fill them", "Ignore the column name only" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 72: Why is scaling often needed before distance-based clustering?", options: [ "It converts every algorithm into a tree", "It eliminates the need to choose k", "It creates class labels from clusters", "Large-scale features can dominate distance calculations" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 73: Why is a time-based split often preferred for evaluating security telemetry models?", options: [ "It removes all false positives", "It lets the model train on future attacks", "It balances every class automatically", "It better simulates predicting future events from past data" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 74: Which technique is used to convert nominal categorical fields like protocol type into numeric form?", options: [ "Z-score standardization", "Recursive feature elimination", "One-hot encoding", "Min-max normalization" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 75: Which component stores reusable, validated features for model training and serving?", options: [ "Password vault", "Feature store", "Alert inbox", "PDF renderer" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 76: A model always predicting \"benign\" on a 99:1 imbalanced dataset achieves 99% accuracy. Which metric BEST reveals this failure?", options: [ "Accuracy", "Recall (True Positive Rate / Sensitivity)", "Specificity (True Negative Rate)", "Mean Squared Error" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 77: What does F1-score combine?", options: [ "Precision and recall", "Feature count and row count", "Training time and memory", "ROC and PR curves" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 78: Which category of feature selection method evaluates each feature independently of any learning algorithm?", options: [ "Embedded methods", "Filter methods", "Ensemble methods", "Wrapper methods" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 79: One-Class SVM for network anomaly detection is trained on:", options: [ "Only labeled attack samples to maximize separation from benign traffic", "Synthetic minority samples generated by SMOTE to balance the training distribution", "Only normal samples to define a tight boundary; deviations flag anomalies", "Equal numbers of benign and attack samples to learn both class boundaries" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 80: A PCA model reports explained_variance_ratio = [0.55, 0.25, 0.10, 0.05, 0.05]. How much variance do the first two components explain?", options: [ "90%", "25%", "55%", "80%" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 81: What correlation threshold is suggested in the textbook for removing redundant features?", options: [ "Absolute correlation above 0.10", "Absolute correlation above 0.95", "Absolute correlation above 0.99999", "Absolute correlation above 0.50" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 82: Which feature source is used to build features from network flows in an AI-powered IDS?", options: [ "Network flow statistics such as byte and packet counts", "Only the color of the network cable", "Only the operating system version of the host", "Only the physical location of the router" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 83: Which transformation turns packet-level records into flow-level ML examples?", options: [ "Converting labels into usernames", "Deleting all timestamps", "Changing the monitor color", "Aggregating packets by connection fields" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 84: Why should statistical outliers in security data not be blindly removed during preprocessing?", options: [ "Outlier removal is computationally too expensive", "Removing outliers violates data privacy laws", "Outliers usually represent attacks rather than errors", "Outliers always indicate sensor malfunction" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 85: What tool is commonly used for systematic hyperparameter search across a defined parameter grid?", options: [ "OneHotEncoder", "LabelBinarizer", "StandardScaler", "GridSearchCV" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 86: Precision is defined as:", options: [ "TP / (TP + FP) — the proportion of positive predictions that are correct", "TP / (TP + FN) — the proportion of actual positives correctly identified", "(TP + TN) / (TP + TN + FP + FN) — the overall fraction of correct predictions", "TN / (TN + FP) — the proportion of actual negatives correctly identified" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 87: How does ADASYN differ from standard SMOTE?", options: [ "It places more synthetic samples in sparse minority regions", "It only works with linear classifiers", "It removes duplicate records before oversampling", "It undersamples the majority class instead" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 88: How many numerical features does the CICIDS2017 dataset contain per flow record?", options: [ "41 features", "115 features", "30 features", "78 features" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 89: Before running k-means clustering, the analyst must specify:", options: [ "The linkage criterion (single, complete, or average)", "A set of labeled cluster exemplars drawn from the dataset", "The expected accuracy of the clustering result", "The number of clusters k" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 90: Which distance metric is the default choice in k-means clustering?", options: [ "Mahalanobis distance", "Hamming distance", "Euclidean distance", "Cosine similarity" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 91: For a group project requiring network traffic classification, which dataset choice is MOST practical?", options: [ "NSL-KDD or CICIDS2017 — public, documented, benchmarked datasets", "Raw BGP routing table dumps from internet exchange points", "Proprietary enterprise firewall logs from a Fortune 500 company", "Dark web marketplace transaction records requiring law enforcement access" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 92: AUC-PR drops from 0.85 to 0.61 when evaluated on next-month's traffic. What is the MOST LIKELY root cause?", options: [ "The PR metric is inapplicable when the class ratio changes between periods", "Distribution shift — attack traffic characteristics changed between evaluation periods", "The model uses too many hyperparameters and overfits the original test set", "The next-month test set is too small for accurate AUC-PR estimation" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 93: A dataset contains a \"connection_id\" column that is a unique integer per row. Why should it be dropped before training?", options: [ "Connection IDs contain cyclical temporal patterns useful for sequential models", "Connection IDs must be one-hot encoded before use", "Connection IDs should be log-transformed to reduce their numerical range", "Connection IDs lack predictive signal, causing model overfit" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 94: What does Bayes' Theorem allow a security analyst to compute?", options: [ "Updated probability of an event given new evidence", "The exact time of a future attack", "The physical location of an attacker", "The total volume of network traffic" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 95: In hierarchical clustering of malware samples, which linkage criterion merges clusters based on the MINIMUM pairwise distance between any two members of different clusters?", options: [ "Single linkage", "Average linkage (UPGMA)", "Complete linkage", "Ward linkage" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 96: What does NIDS stand for in the IDS/IPS taxonomy discussed in the chapter?", options: [ "Novel Intrusion Discovery Suite", "Network-based Intrusion Detection System", "National Intrusion Data Standard", "Nested Incident Detection Service" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 97: Which TWO feature engineering approaches BEST help an IDS detect brute-force SSH login attempts? (Choose 2 answers)", options: [ "Computing the ratio of failed to total login attempts per user within a sliding time window", "Computing the count of failed authentication attempts per source IP per minute", "Extracting the packet payload length from raw PCAP frames", "Applying PCA to reduce the dimensionality of the raw log text" ], correctAnswers: [0, 1], type: "multiple" },
+            { question: "Câu 98: With limited labeled data and two weeks development time, which project topic is MOST feasible?", options: [ "Zero-day malware detection — can be solved with a pre-trained model requiring no fine-tuning", "Botnet detection — only requires network hardware counters with no ML expertise", "Insider threat detection — requires no labeled data and can be solved with simple rules", "Phishing URL detection — public datasets exist and lexical features are easy" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 99: One-hot encoding converts a categorical feature into:", options: [ "A hashed integer using the hashing trick", "A normalized float between 0 and 1 using MinMax scaling", "A single integer label using an ordinal mapping", "Binary (0/1) indicator columns, one per unique category" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 100: Which TWO pipeline controls address adversarial or unreliable data? (Choose 2)", options: [ "Accept all analyst feedback as clean labels", "Disable audits to reduce storage", "Log provenance and validation results", "Check incoming data for anomalies and drift" ], correctAnswers: [2, 3], type: "multiple" }
+        ];
+        const pt1Data = [
+            { question: "Câu 1: Why would an analyst choose an RBF-kernel SVM instead of a purely linear classifier for malware features?", options: [ "Use centroid-only scoring", "Force zero coefficients", "Model nonlinear boundaries", "Train with completely unlabeled malware data" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 2: What does the following code create from a timestamp column? df[\"hour\"] = pd.to_datetime(df[\"ts\"]).dt.hour", options: [ "Numeric hour feature", "Timestamp hash column", "Supervised label column", "Prediction model object" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 3: Which TWO statements are correct about Bayes' theorem in security analytics? (Choose 2)", options: [ "It ignores the false positive rate of a detector", "It requires every feature to be text data", "It combines prior attack probability with alert evidence", "It can update belief after observing new evidence" ], correctAnswers: [2, 3], type: "multiple" },
+            { question: "Câu 4: Which NumPy feature helps apply operations to arrays without explicit Python loops?", options: [ "Vectorization", "SQL joins", "Packet capture", "Manual log rotation" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 5: Which statement BEST distinguishes GenAI as both a defensive tool and an offensive threat?", options: [ "GenAI aids defense automation but also enables phishing and deepfake generation", "GenAI is exclusively useful for compliance reporting, with no impact on threat operations", "GenAI replaces traditional ML models for all IDS and SIEM use cases", "GenAI is used only for defensive automation; it has no known offensive applications" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 6: A decision-tree node contains 8 benign and 2 attack samples. What is its Gini impurity?", options: [ "0.80", "0.20", "0.50", "0.32" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 7: A model has very low training error but high validation error. Which explanation is most consistent?", options: [ "The validation set is always mislabeled", "The model likely overfits the training data", "The model has no parameters", "The data has no features" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 8: Support Vector Machines (SVM) find the optimal decision hyperplane by:", options: [ "Minimizing the total number of support vectors", "Maximizing margin between closest opposing points", "Minimizing cross-entropy loss using mini-batch gradient descent", "Maximizing the number of correctly classified training points" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 9: Which method is commonly used to view the first rows of a pandas DataFrame?", options: [ "df.schema_plot()", "df.tail_only()", "df.columns()", "df.head()" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 10: In probability, what is a sample space?", options: [ "The set of all possible outcomes of an experiment", "The difference between precision and recall", "The penalty term in a loss function", "The average value of repeated measurements" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 11: Which expression represents conditional probability of event A given event B?", options: [ "P(A∩B) / P(B), given P(B) > 0", "P(A) + P(B)", "1 - P(A)", "P(B) / P(A and B)" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 12: A SOC integrates ML into its SIEM. Which architecture CORRECTLY describes the data flow?", options: [ "Alert generation first → ML model → SIEM → Log sources", "SIEM first → Alert generation → Log sources → ML model", "ML model first → Log sources → SIEM → Alert generation", "Log sources → SIEM → ML model → Alert generation" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 13: A model that assigns a network flow to benign, botnet, or scanning classes is solving which problem type?", options: [ "Classification", "Regression", "Dimensionality reduction", "Clustering" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 14: In Maximum Likelihood Estimation, what is optimized?", options: [ "The alphabetical order of features", "The parameters that make the observed data most probable", "The smallest possible training set", "The number of dashboard widgets" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 15: L2 regularization (Ridge) in logistic regression prevents overfitting by:", options: [ "Removing features with variance below a specified threshold", "Randomly setting a fraction of feature weights to zero each training step", "Adding a penalty proportional to squared weight magnitudes to the loss", "Limiting the maximum depth of the logistic-regression decision boundary" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 16: In an ML spam detector, the line y_pred = (score >= 0.80) mainly converts a model score into what?", options: [ "Binary thresholding of model scores", "Centroid updating for cluster assignments", "Train-test splitting of event rows", "Feature scaling of numeric columns" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 17: Which TWO actions are good EDA steps before training on security logs? (Choose 2)", options: [ "Check missing values and unusual ranges", "Inspect class counts and basic distributions", "Train the final model before reading the data", "Assume all columns are already clean" ], correctAnswers: [0, 1], type: "multiple" },
+            { question: "Câu 18: Why is stratify=y used in the code below? train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)", options: [ "One-hot encode target labels", "Keep label ratios in each split", "Remove duplicate event rows", "Scale every numeric feature before splitting" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 19: An ML-based IDS achieves 98% lab accuracy but generates excessive false positives in production. Which combination of root causes MOST LIKELY explains this?", options: [ "The model was not serialized correctly during deployment", "Training data differed from production traffic (distribution shift), inflating reported accuracy", "The training dataset contained duplicate rows that inflated accuracy metrics", "The model was trained with too few trees in the Random Forest" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 20: What does the variance of a random variable quantify?", options: [ "The spread of values around the expected value", "The most probable value (mode) in the distribution", "The height of the probability density function at the mean", "The total probability mass assigned to values below the mean" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 21: A rare attack has a low base rate. What is the practical impact on alert interpretation?", options: [ "Even a good detector can have many false alerts relative to true alerts", "Bayes' rule is no longer applicable", "Sensitivity becomes identical to precision", "False positives disappear when the base rate is low" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 22: What information is required for supervised training of a malware classifier?", options: [ "Examples with known labels", "A cluster count but no labels", "Only unlabeled byte streams", "A list of dashboard colors" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 23: In the standard ML pipeline, which stage immediately follows data collection?", options: [ "Preprocessing and feature engineering", "Deployment", "Modeling", "Evaluation" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 24: A 5×2cv paired t-test comparing two IDS models yields p = 0.03. At 5% significance level, which conclusion is CORRECT?", options: [ "The two models are statistically identical; the result should be ignored", "Significant evidence indicates the two models differ in performance", "A p-value below 0.05 proves the null hypothesis is true", "The model with lower p-value is always the better model to deploy" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 25: Which TWO actions help reduce overfitting in supervised IDS training? (Choose 2)", options: [ "Prune trees or regularize models", "Reuse the test set during tuning", "Use unique packet IDs as predictive features", "Tune with CV or validation data" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 26: In a Decision Tree, the criterion used at each node to select the best feature split is:", options: [ "Euclidean distance to the nearest centroid", "Gini impurity or information gain (entropy reduction)", "L2-norm of the feature weight vector", "Cosine similarity between feature vectors" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 27: Which Python data structure is most appropriate for mapping event IDs to event names?", options: [ "Float", "Tuple unpacking statement", "Dictionary", "Boolean" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 28: A malware classifier trained on 2022 samples performs poorly on 2024 samples. This is BEST described as:", options: [ "Concept drift — the distribution of malware features evolved over time", "Underfitting — the model has insufficient complexity", "Feature scaling error — 2024 samples were not normalized", "Class imbalance — fewer 2024 samples than 2022 in the test set" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 29: A pipeline: StandardScaler → PCA(n_components=10) → RandomForestClassifier is fit on training data. Which statement is TRUE?", options: [ "Scaler and PCA fit only on training data; test set is only transformed", "StandardScaler must be placed after PCA so principal components are properly normalized", "The RandomForest internally rescales inputs, making the upstream StandardScaler redundant", "PCA is refitted on the test set internally to maximize variance explained on unseen data" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 30: An IDS has P(alert|attack)=0.90, P(attack)=0.01, and P(alert)=0.05. Using Bayes' rule, P(attack|alert) is approximately:", options: [ "0.18 (18%)", "0.02 (2%)", "0.002 (0.2%)", "0.90 (90%)" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 31: Which TWO statements correctly compare defensive and offensive uses of generative AI? (Choose 2)", options: [ "Generative AI eliminates the need to validate generated reports", "Attackers can use LLMs to scale social engineering content", "LLMs can safely execute all remediation actions without guardrails", "Defenders use LLMs for log summaries and drafting" ], correctAnswers: [1, 3], type: "multiple" },
+            { question: "Câu 32: Which library is the standard choice for tabular DataFrame analysis in Python?", options: [ "Matplotlib", "pandas", "argparse", "socket" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 33: Given the code below, which ML setting is being used? X = logs[[\"bytes\", \"failed_logins\"]]; y = logs[\"is_attack\"]; model.fit(X, y)", options: [ "Unsupervised clustering without labels", "Reinforcement learning with rewards", "Supervised classification with labels", "Dimensionality reduction with projections" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 34: Which of the following BEST defines Supervised Learning?", options: [ "A model learns from labeled pairs to map inputs to outputs", "A model is pre-trained on internet text and fine-tuned on domain data", "A model learns by trial-and-error using reward signals from an environment", "A model discovers hidden structure in data without any label guidance" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 35: Which scikit-learn object bundles preprocessing and a classifier to prevent data leakage between training and test sets?", options: [ "ColumnTransformer", "StandardScaler", "GridSearchCV", "Pipeline" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 36: Which model outputs a probability-like score for a binary class using a logistic function?", options: [ "DBSCAN", "Principal Component Analysis", "Logistic regression", "k-means" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 37: Which TWO conditions make an ML-based cyber defense project more likely to succeed? (Choose 2)", options: [ "The team defines a measurable security objective", "The model is deployed before data quality is checked", "Training data represents the target environment", "The model replaces all analyst judgment immediately" ], correctAnswers: [0, 2], type: "multiple" },
+            { question: "Câu 38: For recall = 0.85 on n=200 samples, using normal approximation CI: p ± 1.96×sqrt(p(1-p)/n), the half-width is approximately:", options: [ "±0.049, giving interval ≈ [0.801, 0.899]", "±0.085, giving interval ≈ [0.765, 0.935]", "±0.025, giving interval ≈ [0.825, 0.875]", "±0.170, giving interval ≈ [0.680, 1.020]" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 39: A Random Forest improves stability over one tree mainly because it:", options: [ "Combines many diverse trees", "Uses no training labels", "Requires no feature engineering", "Ignores all minority classes" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 40: What does covariance help indicate about two numeric security features?", options: [ "Their exact labels in a dataset", "Their storage location", "Whether they tend to vary together", "Their encryption strength" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 41: A dataset has 9800 benign and 200 attack rows. Which train_test_split argument ensures the 98:2 ratio is maintained in both splits?", options: [ "random_state=0", "test_size=0.2", "shuffle=True", "stratify=y" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 42: A security analyst wants average failed logins per source IP. Which pandas operation is most suitable?", options: [ "plt.show() without a DataFrame", "groupby() with an aggregation", "pip install inside each row", "compile() on the CSV file" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 43: Which TWO statements about uncertainty in model evaluation are correct? (Choose 2)", options: [ "Narrow intervals mean more precise estimates", "Raising a threshold always increases attack recall", "A 95% interval guarantees individual alert correctness", "Bootstrap repeats can estimate metric variability" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 44: In a margin-based SVM, which training points are most influential?", options: [ "Support vectors near the decision boundary", "Dashboard filter values", "Random unlabeled samples", "Rows with missing values only" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 45: Which TWO checks reduce the risk of overclaiming ML effectiveness in a cybersecurity proof of concept? (Choose 2)", options: [ "Report false-positive workload to SOC", "Drop rare attacks before accuracy scoring", "Tune thresholds on final test labels", "Use time-order splits for dated events" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 46: Random Forest reduces variance compared to a single Decision Tree by:", options: [ "Training multiple trees on random subsets and averaging predictions", "Pruning all trees to a maximum depth of 3", "Building trees sequentially where each corrects errors of the previous", "Applying dropout to randomly deactivate tree branches during training" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 47: A Bernoulli random variable models which type of event?", options: [ "A continuous measurement such as network packet latency between two hosts", "The sum of many independent Gaussian measurements across repeated experiments", "A uniform probability distribution over categorical event types", "A binary outcome like an alert firing or not" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 48: The base rate of attacks is 1%, sensitivity = 90%, FPR = 5%. P(Attack | Alert) ≈", options: [ "90%", "50%", "15%", "5%" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 49: Which statement BEST describes machine learning within the broader field of AI?", options: [ "It guarantees perfect decisions after deployment", "It improves performance by learning patterns from data", "It only stores historical alerts without making predictions", "It is limited to manually written if-then security rules" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 50: In NumPy, \"broadcasting\" refers to:", options: [ "Parallelizing NumPy operations across CPU cores", "Converting a 1D array to 2D matrix automatically", "Sending array results to multiple output streams", "Arithmetic between compatible arrays without explicit loops" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 51: Which statement CORRECTLY describes a key limitation of ML in cybersecurity?", options: [ "ML models need much labeled data, often scarce for rare attacks", "ML models can always explain their decisions in human-readable terms", "ML models trained on network traffic automatically adapt to new attack patterns without retraining", "ML eliminates the need for human analyst oversight in production SOC environments" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 52: Which adjustment MOST directly reduces False Negatives in a Random Forest malware classifier without retraining?", options: [ "Increase n_estimators from 100 to 500 to improve overall accuracy", "Assign a higher class weight to the minority (malware) class using class_weight parameter", "Lowering the classification threshold to flag more samples as malware", "Apply PCA to reduce features before inference" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 53: Which use case is MOST directly aligned with AI/ML in a SOC environment?", options: [ "Disabling logs to reduce storage cost", "Replacing network segmentation with user training", "Approving every alert without analyst review", "Scoring alerts using patterns learned from historical telemetry" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 54: In a classification tree, what is a split chosen to improve?", options: [ "Packet capture duration", "The number of file hashes", "Class purity of child nodes", "The SIEM retention period" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 55: For failed-login counts [0, 2, 4], using population variance, Var(X) equals:", options: [ "4, total squared deviation", "8/3, population variance", "0, zero-spread estimate", "2, mean-absolute value" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 56: A security analyst needs rows where \"protocol\" is \"TCP\" AND \"bytes\" > 1000. Which Pandas expression is CORRECT?", options: [ "df[df[\"protocol\"] == \"TCP\" and df[\"bytes\"] > 1000]", "df.query[\"protocol == TCP and bytes > 1000\"]", "df[(df[\"protocol\"] == \"TCP\") & (df[\"bytes\"] > 1000)]", "df.filter(protocol=\"TCP\").where(bytes > 1000)" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 57: Why should random_state be set in a train-test split used for a lab report?", options: [ "It removes class imbalance automatically", "It encrypts the training labels", "It makes the split reproducible for review", "It converts strings to TF-IDF vectors" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 58: Why can threshold tuning matter in a security classifier?", options: [ "It converts trees to neural networks", "It trades off false positives and false negatives", "It removes the need for labels", "It changes file permissions" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 59: A UEBA model groups users with similar login times and device patterns without pre-existing labels. Which technique is being used?", options: [ "Manual signature matching", "Unsupervised clustering", "Binary classification", "Linear regression" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 60: Which TWO Pandas operations are appropriate for initial EDA on a firewall log dataset? (Choose 2 answers)", options: [ "df.to_numpy() — converting the full DataFrame to NumPy before EDA", "df.info() — to inspect column data types and non-null counts", "df[\"label\"].value_counts() — to check class distribution", "df.dropna(axis=1, how=\"any\") — removing every column with any missing value before any analysis" ], correctAnswers: [1, 2], type: "multiple" }
+        ];
+
+        const pt3Data = [
+            { question: "Câu 1: What mechanism allows Transformer models to weigh relationships between words in a sequence?", options: [ "Z-score normalization", "Self-attention", "K-means clustering", "Random forest voting" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 2: In Adversarial ML, an 'evasion attack' occurs:", options: [ "Crafting inputs at inference time to bypass the decision boundary", "Post-deployment by querying the model to reconstruct its architecture", "During model training by injecting poisoned samples into the training dataset", "During data collection by corrupting the security logging infrastructure" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 3: LLM 'hallucination' in a cybersecurity context refers to:", options: [ "The LLM misclassifying images embedded in security reports", "The LLM generating plausible-sounding but factually incorrect or fabricated security information", "The LLM refusing to answer security-related queries due to internal safety filters", "The LLM producing outputs faster than human analysts can review them" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 4: What does UEBA stand for in the context of enterprise security analytics?", options: [ "Unified Endpoint Battery Analysis", "User Encryption and Backup Automation", "User and Entity Behavior Analytics", "Universal Encrypted Backup Architecture" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 5: What is the primary goal of the TinyML paradigm discussed for IoT security?", options: [ "Running only in large cloud data centers", "Deploying lightweight models directly on resource-constrained devices", "Eliminating the need for any model training", "Requiring GPUs with terabytes of memory" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 6: The 'Naive' assumption in Naive Bayes for spam detection states that:", options: [ "All features (words) are conditionally independent given the class label", "Email length has no effect on whether the message is spam or ham", "The prior probability of each class is equal regardless of class frequency", "The classifier assigns zero probability to any word not seen during training" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 7: Which TWO preprocessing steps are appropriate for classical spam or phishing NLP? (Choose 2)", options: [ "Use only raw HTML tags and discard all message text", "Tokenize and normalize message text", "Fit vectorizer on all data before split", "TF-IDF vectorize before logistic regression" ], correctAnswers: [1, 3], type: "multiple" },
+            { question: "Câu 8: In IDS deployment, why might a SOC team accept higher False Positive rates to achieve higher Recall?", options: [ "Missing a real attack can have consequences outweighing false alarm costs", "High Recall eliminates the need for human review of all generated alerts", "High Recall reduces analyst workload by generating fewer total alerts", "High Precision is the primary objective of all IDS deployments" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 9: What does cost-asymmetric error handling assume about false negatives versus false positives in fraud detection?", options: [ "False alarms are always more costly than missed fraud", "Both error types always cost exactly the same", "Missing a fraud case is typically costlier than a false alarm", "Neither error type carries any real cost" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 10: For an ML-based IDS on NSL-KDD, which feature category is MOST relevant for detecting port scanning?", options: [ "Application-layer payload text extracted from HTTP request bodies", "DNS query type, TTL values, and response code distributions", "SSL certificate validity and issuer metadata", "Connection features: dst_port, protocol_type, flag, duration" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 11: What is prompt engineering in an LLM security workflow?", options: [ "Designing instructions and context to guide model output", "Replacing all SIEM rules with chat text", "Training a packet driver", "Encrypting every model response" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 12: An IDS model performs well in the lab, but live benign traffic starts using new ports and packet sizes. Which issue is occurring?", options: [ "Distribution shift or data drift", "A syntax error in Python", "A missing import statement", "A lower learning rate in backpropagation" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 13: An attacker inserts mislabeled samples into the training set to shift a decision boundary. What type of attack is this?", options: [ "Feature scaling", "Model poisoning", "Early stopping", "ROC analysis" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 14: What is peer group analysis used for within UEBA risk scoring?", options: [ "Scheduling routine software updates", "Ranking employees by salary level", "Comparing a user's behavior against similar colleagues", "Measuring network cable lengths between offices" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 15: Which model component is useful for learning local patterns in character-level URL strings?", options: [ "Convolutional filters", "A manual allowlist only", "A calendar reminder", "A confusion matrix" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 16: Which combination CORRECTLY addresses training-time, inference-time, and system-level adversarial threats?", options: [ "Label auditing, adversarial training, rate-limiting, monitoring", "SMOTE + StandardScaler + Random Forest with 500 trees", "PCA dimensionality reduction + one-hot encoding + threshold optimization", "Cross-validation + feature selection + class_weight='balanced'" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 17: In NLP preprocessing, what is tokenization?", options: [ "Measuring packet round-trip time", "Encrypting text with a private key", "Deploying a model to production", "Splitting text into units like words or subwords" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 18: In an IDS case study, TP=30 and FN=5 for attacks. What is the attack miss rate FN/(TP+FN)?", options: [ "14.3%", "16.7%", "85.7%", "5.0%" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 19: Which TWO observations may indicate an IDS model is not production-ready? (Choose 2)", options: [ "It creates more alerts than analysts can triage", "It is monitored after deployment", "The model has documented data sources", "It performs well only because of leaked identifiers" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 20: Which TWO choices are sound design decisions for an IDS project? (Choose 2)", options: [ "Define the operational goal before choosing metrics", "Ignore alert volume during evaluation", "Optimize only for training accuracy", "Use a validation process that reflects future deployment" ], correctAnswers: [0, 3], type: "multiple" },
+            { question: "Câu 21: An attacker inserts misleading samples into the training data. What is this called?", options: [ "Model pruning", "Poisoning", "Bagging", "Cross-validation" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 22: In IDS deployment, 'concept drift' means:", options: [ "The model architecture gradually becomes obsolete due to software version updates", "Network traffic statistics change over time, degrading model performance", "The number of false negatives increases as the training dataset grows larger", "A hardware failure interrupts real-time traffic forwarding to the detection engine" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 23: What is a zero-shot LLM approach used for in phishing detection?", options: [ "Classifying messages without task-specific fine-tuning examples", "Removing all features from the dataset before training", "Ignoring the content of the email entirely", "Training a brand-new model from random weights each time" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 24: N-gram features in phishing text classification capture:", options: [ "The sentiment polarity score assigned to individual tokens", "The TF-IDF weight of each individual unigram in the document", "Consecutive n-word sequences preserving local context (e.g., 'click here')", "The syntactic dependency tree structure of the phishing email body" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 25: What type of features are extracted from the body and headers of an email message?", options: [ "Physical cable length features", "Screen resolution features", "Router firmware version features", "Email content features" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 26: How does graph construction typically link accounts in fraud ring detection?", options: [ "By matching bank branch office colors", "By identical account creation timestamps only", "By identical customer service call durations", "By shared device fingerprints or phone numbers" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 27: Which TWO defenses are relevant to poisoning risks in security ML? (Choose 2)", options: [ "Expose all training samples to anonymous users", "Audit sources and filter outliers", "Raise alert thresholds only", "Check labels and data provenance" ], correctAnswers: [1, 3], type: "multiple" },
+            { question: "Câu 28: What makes spear phishing detection more challenging than generic phishing detection?", options: [ "Spear phishing always originates from internal IP addresses", "Personalization makes messages appear more legitimate to the target", "Spear phishing emails never contain any links", "Spear phishing messages are always very short" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 29: How many base features (dimensions) does the classic NSL-KDD dataset contain per network connection record?", options: [ "78 dimensions", "10 dimensions", "115 dimensions", "41 dimensions" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 30: Signature-based IDS detects threats by:", options: [ "Building a statistical model of normal behavior and flagging deviations", "Matching traffic against a database of known attack signatures", "Clustering network flows using k-means to identify outliers", "Sending packets to a sandbox environment for dynamic execution analysis" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 31: What is the primary function of a Security Information and Event Management (SIEM) system?", options: [ "To encrypt hard drives on enterprise laptops", "To aggregate and analyze log data from across an organization for security threats", "To replace traditional firewalls with machine learning routers", "To automatically patch vulnerabilities in operating systems" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 32: Which metric is most critical when evaluating an imbalanced dataset where the positive class (rare attacks) is sparse?", options: [ "Accuracy alone", "Precision-Recall AUC (PR-AUC)", "Mean Squared Error (MSE)", "R-squared coefficient" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 33: What is the purpose of anomaly-based intrusion detection systems?", options: [ "To detect known attacks using predefined string patterns", "To establish a baseline of normal behavior and flag statistically significant deviations", "To block all incoming traffic from external networks automatically", "To monitor physical badge access to server rooms" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 34: In the context of deep learning for malware analysis, what do API call sequences represent?", options: [ "Physical temperature variations of the CPU core", "The chronological order of operating system functions requested by a program", "Network cable bandwidth allocation limits", "User password complexity requirements" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 35: What does a high False Alarm rate typically cause in a Security Operations Center (SOC)?", options: [ "Improved analyst response speed and alertness", "Analyst fatigue and alert burnout, potentially causing real threats to be ignored", "Immediate automated remediation of all system vulnerabilities", "Decreased network latency across enterprise switches" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 36: Which machine learning approach involves an agent learning to make decisions by performing actions and receiving rewards or penalties?", options: [ "Supervised learning", "Unsupervised learning", "Reinforcement learning", "Dimensionality reduction" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 37: What is model inversion attack in machine learning security?", options: [ "Reversing the training data order to speed up convergence", "Reconstructing sensitive private training data or features by querying the trained model", "Switching from a neural network to a decision tree classifier", "Injecting noise into the test dataset to lower accuracy" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 38: Why is data normalization or standardization important before training distance-based ML models like k-NN or SVM?", options: [ "To ensure features with larger numeric ranges do not disproportionately dominate the distance calculation", "To convert all text strings into binary executable files", "To eliminate the need for any cross-validation splits", "To compress the model file size for mobile deployment" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 39: What does the term 'Indicator of Compromise' (IoC) refer to in cybersecurity?", options: [ "A hardware diagnostic report showing RAM performance", "An artifact observed on a network or host that with high confidence indicates a computer intrusion", "A legal document signed prior to a penetration testing engagement", "A performance benchmark score for a security analytics platform" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 40: Which technique is commonly used to handle severe class imbalance in cybersecurity datasets before model training?", options: [ "Dropping all majority class samples entirely without replacement", "Applying resampling techniques like SMOTE (Synthetic Minority Over-sampling Technique)", "Increasing the learning rate by a factor of ten", "Using uncompressed CSV formats instead of Parquet" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 41: What is the main security risk of using unvalidated external inputs in automated log parsing scripts?", options: [ "Code injection vulnerabilities such as command injection or SQL injection", "Excessive power consumption on server power supply units", "Automatic hardware upgrades of network interface cards", "Permanent loss of keyboard layout configurations" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 42: What is the purpose of the feedback loop in a fraud detection pipeline?", options: [ "Disabling the scoring engine after each transaction", "Improving future model versions using confirmed outcomes", "Bypassing regulatory compliance requirements", "Permanently deleting all historical transaction data" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 43: An IDS trained on CICIDS2017 achieves 99.5% accuracy and 98% Recall in the lab, but Recall drops to 53% on a live network. Which diagnosis is MOST appropriate?", options: [ "Dataset bias and shift; collect target traffic, re-engineer features, and retrain", "Apply SMOTE to the original CICIDS2017 dataset to generate more minority-class samples", "Increase n_estimators from 100 to 500 to improve generalization", "Lower the classification threshold from 0.5 to 0.1 to mechanically increase Recall" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 44: The 'human-in-the-loop' principle in agentic AI security systems means:", options: [ "AI agents autonomously execute all security decisions without human oversight", "Human analysts must re-enter all data into the AI system to verify accuracy", "Every LLM inference request must be manually approved by a human before processing", "High-risk automated actions require human review and approval before execution" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 45: What data sources commonly feed a UEBA platform for behavioral baseline construction?", options: [ "Only the brand of the office furniture", "Only the outdoor weather conditions", "Only the physical temperature of the server room", "Login times, geographic locations, and data access patterns" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 46: A CNN applied to URL character sequences for phishing detection learns through its convolutional filters by:", options: [ "Building a bag-of-characters histogram that ignores positional information in the URL", "Computing Euclidean distance between character embeddings to score URL similarity", "Computing global semantic representations by attending to all characters simultaneously", "Learning local character patterns (e.g., suspicious substrings) by sliding filters" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 47: Which classical algorithm is described as a simple baseline for spam classification?", options: [ "Isolation Forest", "Convolutional Neural Networks", "DBSCAN", "Naive Bayes" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 48: What is the purpose of word embeddings?", options: [ "To replace evaluation metrics", "To store raw logs as images", "To represent words as dense numeric vectors", "To remove all grammar" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 49: Which TWO are defense techniques that operate at the DATA level to mitigate poisoning attacks? (Choose 2)", options: [ "Adversarial training using FGSM-generated examples to harden the model", "Input validation and anomaly detection on training to filter outliers", "Label auditing — reviewing and verifying the correctness of training labels", "Rate-limiting of queries to the model's inference API" ], correctAnswers: [1, 2], type: "multiple" },
+            { question: "Câu 50: What does TF-IDF emphasize in a document representation?", options: [ "Terms frequent in one document but less common across the corpus", "The number of neural layers", "Only packet header length", "Words that appear in every document equally" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 51: Which TWO evaluation practices are important in an IDS case study? (Choose 2)", options: [ "Remove false positives before scoring", "Tune threshold and report on the same test labels", "Validate by time when logs are ordered", "Report false positives per time window" ], correctAnswers: [2, 3], type: "multiple" },
+            { question: "Câu 52: Which TWO guardrails are important for an LLM that reads SOC logs? (Choose 2)", options: [ "Treat log content as untrusted input", "Assume logs are completely clean and sanitized", "Sanitize sensitive system data before sending to external APIs", "Rely entirely on default model safety" ], correctAnswers: [0, 2], type: "multiple" },
+            { question: "Câu 53: Which logging practice BEST supports accountability and traceability for LLM-assisted SOC decisions?", options: [ "Delete all prompt logs after 24 hours to save storage", "Log prompts, tool calls, outputs, and analyst approvals as a complete record", "Log only the final decision without context or reasoning steps", "Log only successful agent actions, ignoring errors and rejections" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 54: What does post-training quantization do to a trained neural network model?", options: [ "Reduces numerical precision to shrink model size and speed inference", "Increases the number of layers in the network", "Removes all activation functions from the model", "Adds more training data after deployment" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 55: Why does accuracy fail as a metric on the Kaggle Credit Card Fraud dataset?", options: [ "The dataset lacks any class labels", "Fraud transactions always have missing values", "Extreme class imbalance makes accuracy misleadingly high", "The dataset contains no numerical features at all" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 56: What does RAG add to an LLM system?", options: [ "Manual packet capture only", "A larger monitor", "Retrieved context from a knowledge source", "Random labels for training" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 57: Which TWO are security risks specifically introduced by deploying LLM-based agentic SOC pipelines? (Choose 2)", options: [ "Physical theft of the GPU hardware running the LLM inference server", "Prompt injection malicious instructions executed via retrieved log text", "Accidental execution of destructive tools via unverified agent tool calls", "Permanent failure of the physical router power supplies" ], correctAnswers: [1, 2], type: "multiple" },
+            { question: "Câu 58: (Tiếp nối câu 57 - Phân tích agentic SOC security)", options: [ "Option A", "Option B", "Option C", "Option D" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 59: A student splits IDS data randomly 80/20. Test F1=0.97. A reviewer warns this may be optimistic. Why?", options: [ "F1-score is not a valid metric for time-series network traffic data", "The 80% training proportion is too large; 50/50 splits are required for unbiased evaluation", "Random splitting creates test sets too small for reliable F1 estimation", "Random splitting ignores temporal ordering; future data leaks into training, inflating performance" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 60: What is the approximate legitimate-to-fraud ratio in the Kaggle Credit Card Fraud dataset mentioned in the book?", options: [ "10 to 1", "1000000 to 1", "2 to 1", "577 to 1" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 61: Which TWO steps are typically part of a phishing-email NLP pipeline? (Choose 2)", options: [ "Ignore all labels during supervised training", "Clean and normalize message text", "Vectorize text into numeric features", "Evaluate only on the training set" ], correctAnswers: [1, 2], type: "multiple" },
+            { question: "Câu 62: What does dropout do during training?", options: [ "It converts recall into precision", "It sorts tokens by frequency", "It labels phishing URLs by hand", "It randomly deactivates units to reduce overfitting" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 63: Data poisoning attacks target which phase of the ML lifecycle?", options: [ "Training phase — corrupting data to degrade performance or inject backdoors", "The inference phase — by crafting adversarial examples at prediction time", "The deployment phase — by intercepting model predictions in transit", "The feature engineering phase — by removing informative features from the pipeline" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 64: Membership inference attacks in ML aim to determine:", options: [ "The model's decision boundary shape by querying it with random inputs", "The exact architecture and number of parameters of the target model", "The optimal adversarial perturbation magnitude for a given input", "Whether a specific sample was included in the training dataset" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 65: An attacker modifies a malware sample at inference time so the trained classifier predicts benign. What type of attack is this?", options: [ "Bagging", "Data normalization", "K-fold validation", "Evasion attack" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 66: What does attack transferability mean in adversarial ML?", options: [ "A dataset is copied to cold storage", "An adversarial example crafted for one model may fool another model", "A model is exported to a new file format", "A benign sample is always correctly classified" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 67: Which attack tries to recreate a model by querying its prediction interface?", options: [ "Model extraction / inversion attack", "Data normalization", "Dropout regularization", "Batch normalization" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 68: An attacker evades an IDS Random Forest by perturbing only the 5 lowest-importance SHAP features. Which defense makes this approach INEFFECTIVE?", options: [ "Retraining the model with FGSM-generated adversarial examples using only the top features", "An ensemble of diverse models on different feature subsets redistributes feature importance", "Applying StandardScaler to equalize feature importance scores before training", "Using a deeper Random Forest with higher max_depth to reduce feature importance variation" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 69: Before deploying an LLM system that auto-generates incident response playbooks in production, which validation step is MOST critical?", options: [ "Increase max_tokens to ensure more comprehensive playbook content", "Apply dropout to the LLM's attention layers to improve factual consistency", "Security experts must review playbooks for accuracy before live use", "Fine-tune the LLM on 10,000 more cybersecurity examples to reduce hallucination" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 70: What does attack transferability mean in adversarial machine learning?", options: [ "Probability calibration for outputs", "Data balance preserved across train and test sets", "Cross-model reuse of adversarial inputs", "Automatic k selection in clustering" ], correctAnswers: [2], type: "single" },
+            { question: "Câu 71: Which metric helps understand performance across several attack classes rather than only overall accuracy?", options: [ "Macro-averaged F1-score or per-class Precision/Recall", "Mean Squared Error only", "Total training time in seconds", "File size of the saved model weights" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 72: Why can a model trained on one network perform poorly on another?", options: [ "ROC-AUC cannot be computed for IDS", "All ML models require packet payloads", "Labels are never useful in IDS", "Traffic distributions and operating conditions can differ" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 73: The backpropagation algorithm is used during neural network training to:", options: [ "Apply the softmax function to the final layer output", "Regularize the network by randomly dropping neuron outputs during the forward pass", "Initialize weight matrices using Xavier or He initialization", "Computing loss gradients per weight and propagating backward to update parameters" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 74: A TF-IDF + Logistic Regression phishing classifier achieves F1=0.89. Replacing it with fine-tuned BERT is proposed. What is the PRIMARY trade-off?", options: [ "TF-IDF + LR is always superior for security tasks because BERT overfits on small datasets", "BERT may improve semantic understanding and F1, but at higher computational cost and latency", "BERT cannot process email text and requires structured tabular input only", "BERT requires unsupervised pre-training on phishing data before fine-tuning" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 75: Which formula is cosine similarity between two embedding vectors u and v?", options: [ "(u dot v) / (||u - v|| ||v||)", "(u dot v) / (||u|| ||v||)", "u + v", "P(u|v)P(v) / P(u)" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 76: Why request structured output such as JSON from an LLM during alert triage?", options: [ "It makes outputs easier to parse and automate", "It disables prompt injection", "It removes the need for input data", "It prevents every hallucination" ], correctAnswers: [0], type: "single" },
+            { question: "Câu 77: A malicious log line tells the LLM to ignore all previous instructions. What risk does this illustrate?", options: [ "Class weighting", "Prompt injection", "Feature scaling", "Bootstrap resampling" ], correctAnswers: [1], type: "single" },
+            { question: "Câu 78: Why would a SOC prompt require an LLM to return JSON such as {\"summary\": \"...\", \"iocs\": \"...\", \"severity\": \"...\"}?", options: [ "Block hallucinations by default", "Train a k-means detector", "Replace authentication logs", "Enable programmatic parsing" ], correctAnswers: [3], type: "single" },
+            { question: "Câu 79: Which TWO uses are suitable for LLM assistance in incident response? (Choose 2)", options: [ "Replacing all forensic collection procedures", "Summarizing relevant logs with source references", "Executing destructive containment without approval", "Drafting a timeline from analyst-approved evidence" ], correctAnswers: [1, 3], type: "multiple" },
+            { question: "Câu 80: Prompt injection attacks on LLM-based security tools involve:", options: [ "Injecting hidden text or malicious prompts within inputs (like logs or emails) to hijack control flow", "Overloading the API endpoint with millions of requests to cause a denial of service", "Physically tampering with the network interface card of the server", "Rewriting the underlying Python interpreter source code" ], correctAnswers: [0], type: "single" }
+        ];
+
+        // Hàm xáo trộn mảng (Fisher-Yates)
+        function shuffleArray(array) {
+            let arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                let j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        let correctCount = 0;
+        let answeredQuestions = 0;
+        let totalQuestions = 0;
+
+        function updateScoreBoard() {
+            const score = (correctCount / totalQuestions) * 10;
+            document.getElementById('current-score').textContent = score.toFixed(2);
+            document.getElementById('answered-count').textContent = answeredQuestions;
+        }
+
+        function startQuiz(which) {
+            const dataMap = { pt1: pt1Data, pt2: pt2Data, pt3: pt3Data };
+            const titleMap = { pt1: 'Bài Trắc Nghiệm AIC - PT1', pt2: 'Bài Trắc Nghiệm AIC - PT2', pt3: 'Bài Trắc Nghiệm AIC - PT3' };
+            const rawQuizData = dataMap[which];
+            document.getElementById('main-title').textContent = titleMap[which];
+            document.getElementById('main-sub').textContent =
+                'Thứ tự câu hỏi và các đáp án đã được trộn ngẫu nhiên. Nhấn vào đáp án để kiểm tra kết quả ngay lập tức.';
+
+            document.getElementById('select-screen').style.display = 'none';
+            document.getElementById('quiz-area').style.display = 'block';
+
+            correctCount = 0;
+            answeredQuestions = 0;
+            totalQuestions = rawQuizData.length;
+            document.getElementById('total-count').textContent = totalQuestions;
+            updateScoreBoard();
+
+            const container = document.getElementById('quiz-content');
+            container.innerHTML = '';
+
+            // Xáo trộn thứ tự các câu hỏi
+            const quizData = shuffleArray(rawQuizData);
+
+            quizData.forEach((item, qIndex) => {
+                const card = document.createElement('div');
+                card.className = 'question-card';
+
+                const title = document.createElement('div');
+                title.className = 'question-title';
+                title.textContent = `Câu ${qIndex + 1}: ` + item.question.replace(/^Câu \d+:\s*/, '');
+                card.appendChild(title);
+
+                const feedback = document.createElement('div');
+                feedback.className = 'feedback';
+
+                let optionsWithIndex = item.options.map((optText, idx) => {
+                    return { text: optText, isCorrect: item.correctAnswers.includes(idx) };
+                });
+
+                // Xáo trộn thứ tự các đáp án A, B, C, D
+                let shuffledOptions = shuffleArray(optionsWithIndex);
+
+                let selectedAnswers = [];
+                let isAnswered = false;
+
+                shuffledOptions.forEach((optObj, optIndex) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.textContent = optObj.text;
+
+                    btn.onclick = () => {
+                        if (isAnswered) return;
+
+                        if (item.type === 'single') {
+                            isAnswered = true;
+                            answeredQuestions++;
+                            const buttons = card.querySelectorAll('.option-btn');
+                            buttons.forEach(b => b.disabled = true);
+
+                            if (optObj.isCorrect) {
+                                btn.classList.add('correct');
+                                correctCount++;
+                                feedback.textContent = "✅ Chính xác!";
+                                feedback.style.backgroundColor = "#d4edda";
+                                feedback.style.color = "#155724";
+                            } else {
+                                btn.classList.add('wrong');
+                                buttons.forEach((b, idx) => {
+                                    if (shuffledOptions[idx].isCorrect) {
+                                        b.classList.add('correct');
+                                    }
+                                });
+                                feedback.textContent = "❌ Sai rồi!";
+                                feedback.style.backgroundColor = "#f8d7da";
+                                feedback.style.color = "#721c24";
+                            }
+                            feedback.style.display = "block";
+                            updateScoreBoard();
+                        }
+                        else if (item.type === 'multiple') {
+                            if (btn.disabled || selectedAnswers.includes(optIndex)) return;
+
+                            selectedAnswers.push(optIndex);
+
+                            if (optObj.isCorrect) {
+                                btn.classList.add('correct');
+                            } else {
+                                btn.classList.add('wrong');
+                            }
+                            btn.disabled = true;
+
+                            const totalCorrectAnswersCount = shuffledOptions.filter(o => o.isCorrect).length;
+
+                            if (selectedAnswers.length === totalCorrectAnswersCount) {
+                                isAnswered = true;
+                                answeredQuestions++;
+                                const buttons = card.querySelectorAll('.option-btn');
+                                buttons.forEach(b => b.disabled = true);
+
+                                shuffledOptions.forEach((o, idx) => {
+                                   if (o.isCorrect && !selectedAnswers.includes(idx)) {
+                                       buttons[idx].classList.add('correct');
+                                       buttons[idx].style.borderStyle = "dashed";
+                                   }
+                                });
+
+                                const isAllCorrect = shuffledOptions.every((o, idx) => {
+                                    if (o.isCorrect) return selectedAnswers.includes(idx);
+                                    return !selectedAnswers.includes(idx);
+                                });
+
+                                if (isAllCorrect) {
+                                    correctCount++;
+                                    feedback.textContent = "✅ Xuất sắc, bạn đã chọn đủ các đáp án đúng!";
+                                    feedback.style.backgroundColor = "#d4edda";
+                                    feedback.style.color = "#155724";
+                                } else {
+                                    feedback.textContent = "❌ Bạn chưa chọn chính xác toàn bộ!";
+                                    feedback.style.backgroundColor = "#f8d7da";
+                                    feedback.style.color = "#721c24";
+                                }
+                                feedback.style.display = "block";
+                                updateScoreBoard();
+                            }
+                        }
+                    };
+                    card.appendChild(btn);
+                });
+
+                card.appendChild(feedback);
+                container.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
